@@ -317,7 +317,12 @@ def run_bot():
     bot.remove_webhook()
     bot.infinity_polling(skip_pending=True, timeout=20, long_polling_timeout=20)
 
-
+@app.route(f"/{BOT_TOKEN}", methods=["POST"])
+def telegram_webhook():
+    json_str = request.get_data().decode("UTF-8")
+    update = telebot.types.Update.de_json(json_str)
+    bot.process_new_updates([update])
+    return "OK", 200
 if __name__ == "__main__":
     threading.Thread(target=run_bot, daemon=True).start()
     port = int(os.environ.get("PORT", 10000))
