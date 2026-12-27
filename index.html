@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Super wallat 24/7</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg1: #eef3ec; --bg2: #f6efe2; --ink: #11181c; --muted: #5b666b;
+      --card: rgba(255,255,255,0.9); --dark: #1d2226; --border: rgba(17,24,28,0.08);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; min-height: 100vh;
+      font-family: system-ui, -apple-system, "Noto Sans Bengali", sans-serif;
+      color: var(--ink); background: linear-gradient(160deg, var(--bg1) 0%, var(--bg2) 100%);
+      padding: 14px 14px 92px;
+    }
+    .wrap { max-width: 440px; margin: 0 auto; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 22px; padding: 10px 14px; margin-bottom: 14px;
+    }
+    .user-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .avatar {
+      width: 42px; height: 42px; border-radius: 50%; background: #2f363a; color: #fff;
+      font-weight: 800; display: grid; place-items: center; font-size: 18px; flex-shrink: 0;
+    }
+    .greet { font-size: 11px; color: var(--muted); }
+    .uname { font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .uid-pill { background: var(--dark); color: #fff; font-size: 12px; font-weight: 700; padding: 7px 12px; border-radius: 16px; }
+    .wallet-card {
+      background: linear-gradient(135deg, #e7f0e6 0%, #f5f7ec 55%, #f5ead6 100%);
+      border: 1px solid rgba(255,255,255,0.8); border-radius: 26px; padding: 20px; margin-bottom: 14px;
+    }
+    .bal-label { font-size: 14px; color: #2b3538; font-weight: 600; }
+    .bal-num { font-size: 34px; font-weight: 900; margin: 10px 0 16px; }
+    .actions-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .act-btn {
+      border: 1px solid var(--border); background: rgba(255,255,255,0.82);
+      border-radius: 18px; padding: 12px 10px; font-size: 14px; font-weight: 800; cursor: pointer;
+    }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 16px; margin-bottom: 14px; }
+    .section-title { font-size: 16px; font-weight: 800; margin: 0 0 12px; }
+    label { display: block; font-size: 13px; font-weight: 700; margin: 10px 0 6px; }
+    input, select { width: 100%; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border); background: #fff; font-size: 15px; }
+    .btn-primary { width: 100%; margin-top: 14px; padding: 13px; border: 0; border-radius: 16px; background: var(--dark); color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; }
+    .agent-box { margin-top: 8px; padding: 10px 12px; border-radius: 14px; background: #f2f5f2; font-size: 14px; font-weight: 700; }
+    .tx-card { border: 1px solid var(--border); border-radius: 16px; padding: 12px; margin-bottom: 10px; background: #fff; font-size: 13px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; background: #eef2f5; margin-right: 6px; }
+    .page { display: none; }
+    .page.active { display: block; }
+    .bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; background: rgba(255,255,255,0.96);
+      border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 6px;
+    }
+    .nav-btn { border: 0; background: transparent; font-size: 12px; font-weight: 800; color: var(--muted); padding: 6px 4px; cursor: pointer; }
+    .nav-btn.active { color: var(--ink); }
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat-box { background: #f5f7f6; border-radius: 16px; padding: 12px; }
+    .stat-val { font-size: 20px; font-weight: 900; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="user-left">
+        <div class="avatar" id="avatarLetter">S</div>
+        <div>
+          <div class="greet">Super wallat 24/7</div>
+          <div class="uname" id="userNameDisplay">Loading...</div>
+        </div>
+      </div>
+      <div class="uid-pill" id="userIdDisplay">ID: ...</div>
+    </div>
+
+    <div class="page active" id="page-home">
+      <div class="wallet-card">
+        <div class="bal-label">মোট ব্যালেন্স</div>
+        <div class="bal-num" id="balanceDisplay">৳0.00</div>
+        <div class="actions-2">
+          <button class="act-btn" type="button" onclick="openPage('deposit')">➕ ডিপোজিট</button>
+          <button class="act-btn" type="button" onclick="openPage('withdraw')">➖ উইথড্র</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3 class="section-title">সাম্প্রতিক লেনদেন</h3>
+        <div id="recentHistory">লোড হচ্ছে...</div>
+      </div>
+    </div>
+
+    <div class="page" id="page-deposit">
+      <div class="card">
+        <h3 class="section-title">ডিপোজিট</h3>
+        <label>মেথড</label>
+        <select id="depMethod" onchange="updateAgent()">
+          <option value="bKash">bKash</option>
+          <option value="Nagad">Nagad</option>
+        </select>
+        <div class="agent-box" id="agentDisplay">bKash: 01838174153</div>
+        <label>টাকার পরিমাণ</label>
+        <input type="number" id="depAmount" placeholder="যেমন: 500" />
+        <label>Transaction ID (TrxID)</label>
+        <input type="text" id="depTrx" placeholder="TrxID লিখুন" />
+        <button class="btn-primary" type="button" onclick="submitDeposit()">ডিপোজিট পাঠান</button>
+      </div>
+    </div>
+
+    <div class="page" id="page-withdraw">
+      <div class="card">
+        <h3 class="section-title">উইথড্র</h3>
+        <label>মেথড</label>
+        <select id="wdMethod">
+          <option value="bKash">bKash</option>
+          <option value="Nagad">Nagad</option>
+        </select>
+        <label>আপনার নম্বর</label>
+        <input type="text" id="wdAccount" placeholder="01XXXXXXXXX" />
+        <label>টাকার পরিমাণ</label>
+        <input type="number" id="wdAmount" placeholder="যেমন: 500" />
+        <button class="btn-primary" type="button" onclick="submitWithdraw()">উইথড্র রিকোয়েস্ট</button>
+      </div>
+    </div>
+
+    <div class="page" id="page-account">
+      <div class="card">
+        <h3 class="section-title">অ্যাকাউন্ট ও সাপোর্ট</h3>
+        <div class="stat-grid">
+          <div class="stat-box"><div>মোট ডিপোজিট</div><div class="stat-val" id="accDep">৳0.00</div></div>
+          <div class="stat-box"><div>মোট উইথড্র</div><div class="stat-val" id="accWd">৳0.00</div></div>
+        </div>
+        <button class="btn-primary" type="button" onclick="openSupport()">💬 সাপোর্ট (@Superwallat24)</button>
+      </div>
+      <div class="card">
+        <h3 class="section-title">সব লেনদেন</h3>
+        <div id="fullHistory">লোড হচ্ছে...</div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" id="nav-home" type="button" onclick="openPage('home')">হোম</button>
+    <button class="nav-btn" id="nav-deposit" type="button" onclick="openPage('deposit')">ডিপোজিট</button>
+    <button class="nav-btn" id="nav-withdraw" type="button" onclick="openPage('withdraw')">উইথড্র</button>
+    <button class="nav-btn" id="nav-account" type="button" onclick="openPage('account')">অ্যাকাউন্ট</button>
+  </nav>
+
+  <script>
+    const API_URL = "https://super-wallat-24-7.onrender.com";
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    const tgUser = tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null;
+    const userId = tgUser && tgUser.id ? tgUser.id : 7135904959;
+    const userName = tgUser && (tgUser.username || tgUser.first_name) ? (tgUser.username || tgUser.first_name) : "User";
+
+    let agents = { bKash: "01838174153", Nagad: "01626675078" };
+    let supportLink = "https://t.me/Superwallat24";
+    let currentBalance = 0;
+
+    document.getElementById("avatarLetter").innerText = (userName[0] || "S").toUpperCase();
+    document.getElementById("userNameDisplay").innerText = userName;
+    document.getElementById("userIdDisplay").innerText = `ID: ${userId}`;
+
+    function openPage(name) {
+      document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById(`page-${name}`).classList.add("active");
+      document.getElementById(`nav-${name}`).classList.add("active");
+    }
+
+    function openSupport() {
+      if (tg && typeof tg.openTelegramLink === "function") {
+        tg.openTelegramLink(supportLink);
+      } else {
+        window.open(supportLink, "_blank", "noopener,noreferrer");
+      }
+    }
+
+    function updateAgent() {
+      const m = document.getElementById("depMethod").value;
+      document.getElementById("agentDisplay").innerText = `${m}: ${agents[m] || ""}`;
+    }
+
+    function renderBalance() {
+      document.getElementById("balanceDisplay").innerText = `৳${Number(currentBalance || 0).toFixed(2)}`;
+    }
+
+    function renderTx(list) {
+      if (!list || !list.length) return "<div style='color:#666;'>কোনো লেনদেন নেই</div>";
+      return list.map(tx => `
+        <div class="tx-card">
+          <span class="badge">${tx.status}</span>
+          <b>#${tx.id} ${tx.tx_type}</b> — ৳${Number(tx.amount).toFixed(2)}<br/>
+          <span style="color:#555;">${tx.method} • ${tx.trx_id || "-"}</span>
+        </div>
+      `).join("");
+    }
+
+    async function loadState() {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
+      try {
+        const res = await fetch(
+          `${API_URL}/api/state?user_id=${userId}&username=${encodeURIComponent(userName)}`,
+          { signal: controller.signal }
+        );
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        if (data.agents) agents = data.agents;
+        if (data.support_link) supportLink = data.support_link;
+        updateAgent();
+
+        if (data.user) {
+          currentBalance = Number(data.user.balance || 0);
+          renderBalance();
+          document.getElementById("userNameDisplay").innerText = data.user.username || userName;
+          document.getElementById("userIdDisplay").innerText = `ID: ${data.user.user_id || userId}`;
+          document.getElementById("accDep").innerText = `৳${Number(data.user.total_deposit || 0).toFixed(2)}`;
+          document.getElementById("accWd").innerText = `৳${Number(data.user.total_withdraw || 0).toFixed(2)}`;
+        }
+
+        const hist = data.history || [];
+        document.getElementById("recentHistory").innerHTML = renderTx(hist.slice(0, 4));
+        document.getElementById("fullHistory").innerHTML = renderTx(hist);
+      } catch (e) {
+        const msg = "<div style='color:#c0392b;'>সার্ভার রেসপন্স দিচ্ছে না, একটু পর চেষ্টা করুন</div>";
+        document.getElementById("recentHistory").innerHTML = msg;
+        document.getElementById("fullHistory").innerHTML = msg;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function submitDeposit() {
+      const method = document.getElementById("depMethod").value;
+      const amount = Number(document.getElementById("depAmount").value);
+      const trx_id = document.getElementById("depTrx").value.trim();
+      const res = await fetch(`${API_URL}/api/deposit`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_id: userId, username: userName, method, amount, trx_id })
+      });
+      const data = await res.json();
+      alert(data.ok ? `রিকোয়েস্ট #${data.tx_id} পাঠানো হয়েছে` : (data.error || "ব্যর্থ হয়েছে"));
+      if (data.ok) loadState();
+    }
+
+    async function submitWithdraw() {
+      const method = document.getElementById("wdMethod").value;
+      const account_no = document.getElementById("wdAccount").value.trim();
+      const amount = Number(document.getElementById("wdAmount").value);
+      const res = await fetch(`${API_URL}/api/withdraw`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_id: userId, username: userName, method, account_no, amount })
+      });
+      const data = await res.json();
+      alert(data.ok ? `রিকোয়েস্ট #${data.tx_id} পাঠানো হয়েছে` : (data.error || "ব্যর্থ হয়েছে"));
+      if (data.ok) loadState();
+    }
+
+    updateAgent();
+    loadState();
+  </script>
+</body>
+</html>
