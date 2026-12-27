@@ -256,62 +256,75 @@ def cmd_support(message):
     bot.send_message(message.chat.id, "২৪/৭ সাপোর্ট টিমের সাথে যোগাযোগ করুন:", reply_markup=kb)
 
 
+
 @bot.callback_query_handler(func=lambda call: True)
 def on_callback(call):
-    if call.from_user.id not in ADMIN_IDS:
-        bot.answer_callback_query(call.id, "অনুমতি নেই", show_alert=True)
-        return
+    try:
+        print("CALLBACK RECEIVED:", call.from_user.id, call.data, flush=True)
+        if call.from_user.id not in ADMIN_IDS:
+            bot.answer_callback_query(call.id, "অনুমতি নেই", show_alert=True)
+            return
 
-    parts = call.data.split(":")
-    if len(parts) != 2:
-        return
-    action, tx_id = parts[0], int(parts[1])
+        parts = (call.data or "").split(":")
+        if len(parts) != 2:
+            bot.answer_callback_query(call.id, "ভুল ডাটা", show_alert=True)
+            return
 
-    conn = get_db()
-    cur = conn.cursor()
-    cur.execute("SELECT * FROM transactions WHERE id = ?", (tx_id,))
-    tx = cur.fetchone()
-    if not tx or tx["status"] != "Pending":
+        action, tx_id = parts[0], int(parts[1])
+
+        conn = get_db()
+        cur = conn.cursor()
+        cur.execute("SELECT * FROM transactions WHERE id = ?", (tx_id,))
+        tx = cur.fetchone()
+        if not tx or tx["status"] != "Pending":
+            conn.close()
+            bot.answer_callback_query(call.id, "ইতিমধ্যে প্রসেস হয়েছে", show_alert=True)
+            return
+
+        user_id = tx["user_id"]
+        amount = float(tx["amount"])
+
+        if action == "dep_ok":
+            cur.execute("UPDATE transactions SET status = 'Approved' WHERE id = ?", (tx_id,))
+            cur.execute(
+                "UPDATE users SET balance = balance + ?, total_deposit = total_deposit + ? WHERE user_id = ?",
+                (amount, amount, user_id),
+            )
+            conn.commit()
+            bot.send_message(user_id, f"✅ আপনার <b>৳{amount:.2f}</b> ডিপোজিট অনুমোদিত হয়েছে।")
+            bot.edit_message_text(call.message.text + "\n\n✅ <b>Approved</b>", call.message.chat.id, call.message.message_id)
+        elif action == "dep_no":
+            cur.execute("UPDATE transactions SET status = 'Rejected' WHERE id = ?", (tx_id,))
+            conn.commit()
+            bot.send_message(user_id, f"❌ আপনার <b>৳{amount:.2f}</b> ডিপোজিট বাতিল করা হয়েছে।")
+            bot.edit_message_text(call.message.text + "\n\n❌ <b>Rejected</b>", call.message.chat.id, call.message.message_id)
+        elif action == "wd_ok":
+            cur.execute("UPDATE transactions SET status = 'Paid' WHERE id = ?", (tx_id,))
+            cur.execute(
+                "UPDATE users SET total_withdraw = total_withdraw + ? WHERE user_id = ?",
+                (amount, user_id),
+            )
+            conn.commit()
+            bot.send_message(user_id, f"✅ আপনার <b>৳{amount:.2f}</b> উইথড্র পেইড করা হয়েছে।")
+            bot.edit_message_text(call.message.text + "\n\n✅ <b>Paid</b>", call.message.chat.id, call.message.message_id)
+        elif action == "wd_no":
+            cur.execute("UPDATE transactions SET status = 'Rejected' WHERE id = ?", (tx_id,))
+            cur.execute(
+                "UPDATE users SET balance = balance + ? WHERE user_id = ?",
+                (amount, user_id),
+            )
+            conn.commit()
+            bot.send_message(user_id, f"❌ আপনার <b>৳{amount:.2f}</b> উইথড্র বাতিল হয়ে ব্যালেন্স ফেরত এসেছে।")
+            bot.edit_message_text(call.message.text + "\n\n❌ <b>Rejected & Refunded</b>", call.message.chat.id, call.message.message_id)
+
         conn.close()
-        bot.answer_callback_query(call.id, "ইতোমধ্যে প্রসেস হয়েছে")
-        return
-
-    user_id = tx["user_id"]
-    amount = float(tx["amount"])
-
-    if action == "dep_ok":
-        cur.execute("UPDATE transactions SET status = 'Approved' WHERE id = ?", (tx_id,))
-        cur.execute(
-            "UPDATE users SET balance = balance + ?, total_deposit = total_deposit + ? WHERE user_id = ?",
-            (amount, amount, user_id),
-        )
-        conn.commit()
-        bot.send_message(user_id, f"✅ আপনার <b>৳{amount:.2f}</b> ডিপোজিট অনুমোদিত হয়েছে।")
-        bot.edit_message_text(call.message.text + "\n\n✅ <b>Approved</b>", call.message.chat.id, call.message.message_id)
-    elif action == "dep_no":
-        cur.execute("UPDATE transactions SET status = 'Rejected' WHERE id = ?", (tx_id,))
-        conn.commit()
-        bot.send_message(user_id, f"❌ আপনার <b>৳{amount:.2f}</b> ডিপোজিট বাতিল করা হয়েছে।")
-        bot.edit_message_text(call.message.text + "\n\n❌ <b>Rejected</b>", call.message.chat.id, call.message.message_id)
-    elif action == "wd_ok":
-        cur.execute("UPDATE transactions SET status = 'Paid' WHERE id = ?", (tx_id,))
-        cur.execute(
-            "UPDATE users SET total_withdraw = total_withdraw + ? WHERE user_id = ?",
-            (amount, user_id),
-        )
-        conn.commit()
-        bot.send_message(user_id, f"✅ আপনার <b>৳{amount:.2f}</b> উইথড্র পেইড করা হয়েছে।")
-        bot.edit_message_text(call.message.text + "\n\n✅ <b>Paid</b>", call.message.chat.id, call.message.message_id)
-    elif action == "wd_no":
-        cur.execute("UPDATE transactions SET status = 'Rejected' WHERE id = ?", (tx_id,))
-        cur.execute("UPDATE users SET balance = balance + ? WHERE user_id = ?", (amount, user_id))
-        conn.commit()
-        bot.send_message(user_id, f"❌ আপনার <b>৳{amount:.2f}</b> উইথড্র বাতিল হয়ে ব্যালেন্স ফেরত এসেছে।")
-        bot.edit_message_text(call.message.text + "\n\n❌ <b>Rejected & Refunded</b>", call.message.chat.id, call.message.message_id)
-
-    conn.close()
-    bot.answer_callback_query(call.id, "আপডেট হয়েছে")
-
+        bot.answer_callback_query(call.id, "আপডেট হয়েছে")
+    except Exception as e:
+        print("CALLBACK ERR:", repr(e), flush=True)
+        try:
+            bot.answer_callback_query(call.id, "এরর হয়েছে, লগ দেখুন", show_alert=True)
+        except Exception:
+            pass
 
 def run_bot():
     bot.remove_webhook()
