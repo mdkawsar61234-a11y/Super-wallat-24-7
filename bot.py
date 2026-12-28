@@ -336,13 +336,21 @@ def telegram_webhook():
     print("WEBHOOK RAW:", raw[:300], flush=True)
     try:
         data = request.get_json(force=True, silent=True) or {}
+        if "callback_query" in data:
+            cb = telebot.types.CallbackQuery.de_json(data["callback_query"])
+            print("DIRECT CB:", cb.id, cb.data, flush=True)
+            on_callback(cb)
+            return "OK", 200
         update = telebot.types.Update.de_json(data)
-        print("UPDATE CB:", getattr(update, "callback_query", None), flush=True)
         bot.process_new_updates([update])
     except Exception as e:
         print("WEBHOOK ERR:", repr(e), flush=True)
     return "OK", 200
+
+
 if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 10000))
+    app.run(host="0.0.0.0", port=port)
     threading.Thread(target=run_bot, daemon=True).start()
     port = int(os.environ.get("PORT", 10000))
     app.run(host="0.0.0.0", port=port)
