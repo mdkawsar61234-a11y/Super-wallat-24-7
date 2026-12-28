@@ -332,10 +332,15 @@ def run_bot():
 
 @app.route(f"/{BOT_TOKEN}", methods=["POST"])
 def telegram_webhook():
-    json_str = request.get_data().decode("UTF-8")
-    print("WEBHOOK RAW:", json_str[:300], flush=True)
-    update = telebot.types.Update.de_json(json_str)
-    bot.process_new_updates([update])
+    raw = request.get_data(as_text=True)
+    print("WEBHOOK RAW:", raw[:300], flush=True)
+    try:
+        data = request.get_json(force=True, silent=True) or {}
+        update = telebot.types.Update.de_json(data)
+        print("UPDATE CB:", getattr(update, "callback_query", None), flush=True)
+        bot.process_new_updates([update])
+    except Exception as e:
+        print("WEBHOOK ERR:", repr(e), flush=True)
     return "OK", 200
 if __name__ == "__main__":
     threading.Thread(target=run_bot, daemon=True).start()
